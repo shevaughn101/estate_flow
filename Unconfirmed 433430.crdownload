@@ -1,0 +1,32 @@
+const express = require('express');
+const pool = require('./db');
+const app = express();
+const PORT = 3000;
+
+app.use(express.json()); // Allows the backend to read JSON data
+
+// 1. GET all lands (The "Read" in CRUD)
+app.get('/api/lands', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM lands ORDER BY created_at DESC');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 2. GET lands by Parish (e.g., /api/lands/Manchester)
+app.get('/api/lands/:parish', async (req, res) => {
+    try {
+        const { parish } = req.params;
+        const result = await pool.query('SELECT * FROM lands WHERE parish = $1', [parish]);
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Start the server
+app.listen(PORT, () => {
+    console.log(`EstateFlow API is running on http://localhost:${PORT}`);
+});
