@@ -7,9 +7,9 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-// Logger to see what is happening in real-time
+// Logger for real-time monitoring
 app.use((req, res, next) => {
-    console.log(`${req.method} to ${req.url}`);
+    console.log(`[${new Date().toLocaleTimeString()}] ${req.method} to ${req.url}`);
     next();
 });
 
@@ -19,6 +19,7 @@ function simulatedAIEvaluation(parish, price, size) {
     let insight = "";
     let investmentScore = 70;
 
+    // Manchester-specific logic (Local context)
     if (parish.toLowerCase() === 'manchester') {
         if (pricePerAcre > 15000000) {
             insight = "Price is above average for Manchester. High-end or overpriced.";
@@ -46,12 +47,12 @@ app.get('/api/lands', async (req, res) => {
         const allLands = await pool.query('SELECT * FROM lands ORDER BY created_at DESC');
         res.json(allLands.rows);
     } catch (err) {
-        console.error(err.message);
+        console.error("GET Error:", err.message);
         res.status(500).json({ error: "Server error fetching lands" });
     }
 });
 
-// POST a new land (With AI Treatment)
+// POST a new land (With Auto-ID handling)
 app.post('/api/lands', async (req, res) => {
     try {
         const { title, location, parish, size, price, agent_id } = req.body;
@@ -60,8 +61,10 @@ app.post('/api/lands', async (req, res) => {
             return res.status(400).json({ error: "Missing required fields." });
         }
 
+        // Apply Logic Treatment
         const aiAnalysis = simulatedAIEvaluation(parish, price, size);
         
+        // We do NOT insert 'id' here; PostgreSQL handles it now
         const newLand = await pool.query(
             "INSERT INTO lands (title, location, parish, size, price, agent_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *",
             [title, location, parish, size, price, agent_id, `AI Note: ${aiAnalysis.insight}`]
@@ -74,11 +77,13 @@ app.post('/api/lands', async (req, res) => {
         });
 
     } catch (err) {
-        // This will print the SPECIFIC database error in your VS Code terminal
-        console.error("DETAILED DB ERROR:", err.detail || err.message);
+        console.error("--- DATABASE ERROR ---");
+        console.error("Message:", err.message);
+        console.error("Detail:", err.detail);
+        
         res.status(500).json({ 
             error: "Failed to create listing", 
-            details: err.detail 
+            db_detail: err.detail || err.message
         });
     }
 });
