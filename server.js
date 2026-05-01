@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const pool = require('./db');
 require('dotenv').config();
 
@@ -6,6 +7,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'frontend')));
 
 // Logger for real-time monitoring
 app.use((req, res, next) => {
@@ -38,7 +40,7 @@ function simulatedAIEvaluation(parish, price, size) {
 // --- ROUTES ---
 
 app.get('/', (req, res) => {
-    res.send('EstateFlow AI API is running successfully!');
+    res.sendFile(path.join(__dirname, 'frontend', 'index.html'));
 });
 
 // GET all lands
