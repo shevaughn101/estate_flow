@@ -1,7 +1,9 @@
-const apiUrl = 'http://localhost:3000/api/lands';
+const isFileProtocol = window.location.protocol === 'file:';
+const apiUrl = isFileProtocol ? 'http://localhost:3000/api/lands' : '/api/lands';
 const listingsGrid = document.getElementById('listingsGrid');
 const listingCount = document.getElementById('listingCount');
 const statusTag = document.getElementById('statusTag');
+const pageNotice = document.getElementById('pageNotice');
 const refreshButton = document.getElementById('refreshButton');
 
 function formatCurrencyJMD(value) {
@@ -40,6 +42,26 @@ function createCard(listing) {
 }
 
 async function loadListings() {
+  if (isFileProtocol) {
+    pageNotice.classList.remove('hidden');
+    pageNotice.innerHTML = `
+      <div class="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
+        <p class="font-semibold">Dashboard requires the backend server.</p>
+        <p class="mt-2 text-sm">Open this dashboard at <span class="font-medium">http://localhost:3000</span> instead of loading the file directly.</p>
+      </div>
+    `;
+    statusTag.textContent = 'Open via localhost:3000';
+    listingsGrid.innerHTML = `
+      <div class="col-span-full rounded-3xl border border-slate-300 bg-white p-10 text-center text-slate-600">
+        <p class="font-semibold">Please launch the dashboard through the backend server.</p>
+        <p class="mt-2 text-sm">Start the app with <code class="rounded bg-slate-100 px-2 py-1">npm start</code> and visit <strong>http://localhost:3000</strong>.</p>
+      </div>
+    `;
+    refreshButton.disabled = true;
+    refreshButton.classList.add('cursor-not-allowed', 'bg-slate-400');
+    return;
+  }
+
   statusTag.textContent = 'Loading listings...';
   try {
     const response = await fetch(apiUrl);
