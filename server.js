@@ -7,8 +7,13 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
+// Logger to see what is happening in real-time
+app.use((req, res, next) => {
+    console.log(`${req.method} to ${req.url}`);
+    next();
+});
+
 // --- AI TREATMENT LOGIC ---
-// This handles the "logic" of how we treat information before it hits the DB
 function simulatedAIEvaluation(parish, price, size) {
     const pricePerAcre = price / size;
     let insight = "";
@@ -55,7 +60,6 @@ app.post('/api/lands', async (req, res) => {
             return res.status(400).json({ error: "Missing required fields." });
         }
 
-        // Apply Treatment
         const aiAnalysis = simulatedAIEvaluation(parish, price, size);
         
         const newLand = await pool.query(
@@ -70,19 +74,12 @@ app.post('/api/lands', async (req, res) => {
         });
 
     } catch (err) {
-        console.error(err.message);
-        res.status(500).json({ error: "Failed to create listing" });
-    }
-});
-
-app.delete('/api/lands/:id', async (req, res) => {
-    try {
-        const { id } = req.params;
-        await pool.query('DELETE FROM lands WHERE id = $1', [id]);
-        res.json({ message: "Property was deleted successfully!" });
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).json({ error: "Server error" });
+        // This will print the SPECIFIC database error in your VS Code terminal
+        console.error("DETAILED DB ERROR:", err.detail || err.message);
+        res.status(500).json({ 
+            error: "Failed to create listing", 
+            details: err.detail 
+        });
     }
 });
 
